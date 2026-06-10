@@ -21,6 +21,8 @@ Launch target: **MVP within 2–4 days**, joining mid-group-stage.
 - Predictions can be created/edited freely until that match's kickoff, then lock.
 - Scoring is based on the result after 90 minutes + stoppage time (extra time
   and penalties never count; knockout draws are valid predictions).
+- For knockout matches, the app stores both the 90-minute score used for
+  prediction scoring and the actual advancing/winning team used for bonus picks.
 
 | Outcome | Points |
 |---|---|
@@ -32,7 +34,9 @@ Launch target: **MVP within 2–4 days**, joining mid-group-stage.
 
 - 3 per player for the whole tournament, max one per match.
 - Place or move freely until kickoff; spent at kickoff regardless of outcome
-  (a joker on a wrong or missing prediction is still consumed).
+  (a joker on a wrong prediction is still consumed).
+- A joker can only be placed on a saved score prediction, so "missing
+  prediction" and "joker played" cannot coexist.
 
 ### Bonus picks
 
@@ -47,14 +51,21 @@ close at the end of the group stage (June 27, 2026).
 
 Bonus picks are scored when the tournament ends: champion and dark-horse
 outcomes derive automatically from match results already in the database;
-the Golden Boot winner is entered by the admin on the admin page (one field,
-once per tournament).
+the Golden Boot winner(s) are entered by the admin on the admin page (a
+comma-separated list/multiselect, once per tournament).
+
+Bonus-pick visibility is controlled by a single `BONUS_PICK_DEADLINE`
+constant set to the end of the group stage in the organiser timezone:
+June 27, 2026, `Europe/London`. Everyone's picks become public after that
+deadline.
 
 ### Leaderboard
 
 - Rank by: total points → most exact scores → most correct outcomes → shared rank.
 - Shows movement since the previous day, computed by comparing current rank
   against rank using only matches finished before today (no snapshot table).
+- "Previous day" is evaluated in the organiser timezone (`Europe/London`) so
+  leaderboard movement is consistent for everyone.
 - Player profiles show their predictions, but only for matches that have
   already kicked off (no copying picks).
 
@@ -63,6 +74,10 @@ once per tournament).
 - Missed predictions score 0; no penalty.
 - Late joiners start on 0 points; no retroactive predictions.
 - Postponed/abandoned matches resolved by admin decision.
+- Shared rules and tournament constants live in a small config module:
+  organiser timezone, bonus deadline, joker allowance, admin emails,
+  allowed email domains, and dark-horse eligible teams. The dark-horse list
+  includes a source/date note for the bookies' top-10 baseline.
 
 ## Player experience
 
@@ -79,7 +94,7 @@ Mobile-first; people will predict on their phones.
 4. **Bonus picks** — submission form; everyone's picks become public after the
    June 27 deadline.
 5. **Admin** (admin only) — enter/correct results, trigger manual sync, view
-   last-sync status, list players, enter the Golden Boot winner at tournament
+   last-sync status, list players, enter the Golden Boot winner(s) at tournament
    end.
 
 **Onboarding:** open shared link → enter work email → click magic link →
@@ -105,15 +120,21 @@ Approach chosen: **Next.js all-in-one** (familiar stack, one codebase, $0).
 
 - `users` — id, email (unique), displayName, isAdmin, createdAt
 - `matches` — id, externalId, stage, group, kickoffUtc, homeTeam, awayTeam,
-  homeScore, awayScore, status (scheduled/in_play/finished/postponed),
-  manualOverride (bool)
+  homeScore90, awayScore90, homeScoreEt, awayScoreEt, homePens, awayPens,
+  winnerTeam, status (scheduled/in_play/finished/postponed), manualOverride
+  (bool)
 - `predictions` — id, userId, matchId (unique pair), homeScore, awayScore,
   joker (bool), pointsAwarded (nullable), updatedAt
 - `bonus_picks` — userId, champion, topScorer, darkHorse, submittedAt
+- Static constants (bonus deadline/timezone, dark-horse eligibility list,
+  joker allowance) live in the code config module; runtime-mutable state
+  (Golden Boot winner(s), last successful sync timestamp) lives in a small
+  `tournament_settings` DB table
 
 Points are written to `predictions.pointsAwarded` when a match finishes;
 leaderboard is an aggregate query. Admin corrections re-run scoring for that
-match.
+match. Prediction scoring reads only the 90-minute score fields; champion and
+dark-horse scoring read the actual winner/advancement fields.
 
 ### Auth
 
@@ -121,6 +142,8 @@ match.
   Resend's 100-emails/day free limit is ample for ≤50 players.
 - Admin = email listed in `ADMIN_EMAILS` env var.
 - Optional signup restriction via `ALLOWED_EMAIL_DOMAINS` env var.
+- Launch risk: verify the sending domain and SPF/DKIM early, then smoke-test
+  magic-link delivery before UI polish.
 
 ### Results sync
 
@@ -130,12 +153,15 @@ match.
   upserts `matches`; on transition to `finished`, scores all predictions for
   that match.
 - The same endpoint seeds the initial 104 fixtures on first run.
-- **Risk:** confirm during build that football-data.org's free tier includes
-  WC 2026. Fallback: API-Football free tier; manual admin entry covers any gap.
+- **Risk:** football-data.org's free tier includes World Cup coverage but may
+  delay scores/schedules rather than provide live updates. The leaderboard can
+  tolerate delayed syncs; if live freshness matters, use the paid live-score
+  tier, API-Football, or manual admin entry for key matches.
 
 ### Error handling
 
-- Prediction/joker writes rejected server-side once `now >= kickoffUtc`.
+- Prediction/joker writes rejected server-side once database/server time is
+  `>= kickoffUtc`, ideally inside the same transaction as the write.
 - API outage: results stay pending; admin page shows last successful sync;
   manual entry as escape hatch.
 - `manualOverride = true` protects admin-entered results from being
@@ -147,14 +173,17 @@ match.
 - **Scoring engine as pure functions** with Vitest unit tests: outcome/exact
   scoring, joker doubling, bonus-pick scoring (incl. Golden Boot ties),
   leaderboard tiebreakers. This is the highest-stakes logic.
-- Lock-time logic tests (boundary at kickoff).
+- Lock-time logic tests (especially the `now === kickoffUtc` boundary).
+- Bonus-pick visibility tests before/after the June 27, 2026 deadline in
+  `Europe/London`.
 - One integration test: sync upsert → match finishes → predictions scored.
 - Manual smoke test for magic-link auth flow.
 
 ## Build order (2–4 days)
 
-1. **Day 1–2 — core loop:** project setup, auth, fixture seed/sync,
-   predictions UI, scoring engine, leaderboard.
+1. **Day 1–2 — core loop:** project setup, tournament config, auth and
+   magic-link smoke test, fixture seed/sync, predictions UI, scoring engine,
+   leaderboard.
 2. **Day 3:** jokers, bonus picks, admin page.
 3. **Day 4:** polish (flags, mobile layout, movement arrows), deploy checks,
    launch email to colleagues.
