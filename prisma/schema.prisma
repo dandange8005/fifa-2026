@@ -3,6 +3,7 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
+// Connection URL lives in prisma.config.ts (Prisma 7), loaded from .env
 datasource db {
   provider = "postgresql"
 }
