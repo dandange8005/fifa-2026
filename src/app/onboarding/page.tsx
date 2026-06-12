@@ -27,10 +27,13 @@ export default async function OnboardingPage() {
         Pick the name your colleagues will see on the leaderboard.
       </p>
       <form action={saveName} className="flex flex-col gap-3">
+        <label htmlFor="displayName">Your name</label>
         <input
+          id="displayName"
           name="displayName"
           required
           maxLength={30}
+          autoComplete="name"
           placeholder="Your name"
           className="rounded border p-2"
         />

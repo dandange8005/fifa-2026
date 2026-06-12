@@ -24,12 +24,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
+  if (
+    typeof body.matchId !== "string" ||
+    typeof body.homeScore !== "number" ||
+    typeof body.awayScore !== "number" ||
+    typeof body.joker !== "boolean"
+  ) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
   const result = await prisma.$transaction(async (tx) => {
     const match = await tx.match.findUnique({ where: { id: body.matchId } });
     if (!match) return { status: 404 as const, error: "Match not found." };
     if (!match.homeTeam || !match.awayTeam) {
       return { status: 400 as const, error: "Teams for this match aren't confirmed yet." };
     }
+    // Accepted limitation: under READ COMMITTED, two concurrent saves on
+    // different matches could both pass this count check and exceed the
+    // joker allowance by one. Acceptable at office-league stakes (worst
+    // case: one extra joker) — not worth a SELECT FOR UPDATE here.
     const jokersUsedOnOtherMatches = await tx.prediction.count({
       where: { userId: session.user.id, joker: true, matchId: { not: match.id } },
     });

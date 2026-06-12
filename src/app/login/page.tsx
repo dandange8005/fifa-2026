@@ -16,10 +16,13 @@ export default function LoginPage() {
         Enter your work email and we&apos;ll send you a sign-in link.
       </p>
       <form action={login} className="flex flex-col gap-3">
+        <label htmlFor="email">Work email</label>
         <input
+          id="email"
           name="email"
           type="email"
           required
+          autoComplete="email"
           placeholder="you@company.com"
           className="rounded border p-2"
         />

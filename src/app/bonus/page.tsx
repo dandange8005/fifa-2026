@@ -1,8 +1,15 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { BONUS_PICK_DEADLINE, isDarkHorseEligible } from "@/lib/config";
-import { prisma } from "@/lib/db";
+import { Prisma, prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
+
+// Duck-types on `code` so this also works if the Prisma error class isn't
+// re-exported from the generated client in some environments.
+function isUniqueViolation(err: unknown): boolean {
+  if (err instanceof Prisma.PrismaClientKnownRequestError) return err.code === "P2002";
+  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "P2002";
+}
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +27,14 @@ async function submitPicks(formData: FormData) {
   if (!champion || !topScorer || !darkHorse || !isDarkHorseEligible(darkHorse)) {
     redirect("/bonus");
   }
-  await prisma.bonusPick.create({
-    data: { userId: session.user.id, champion, topScorer, darkHorse },
-  });
+  try {
+    await prisma.bonusPick.create({
+      data: { userId: session.user.id, champion, topScorer, darkHorse },
+    });
+  } catch (err) {
+    if (!isUniqueViolation(err)) throw err;
+    // double-submit race: first write wins
+  }
   redirect("/bonus");
 }
 

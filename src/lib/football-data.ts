@@ -65,6 +65,10 @@ export function mapApiMatch(m: ApiMatch): MatchUpsert {
       : m.score.winner === "AWAY_TEAM"
         ? m.awayTeam.name
         : null;
+  const status = STATUS_MAP[m.status] ?? "SCHEDULED";
+  if (status === "FINISHED" && (ninety?.home == null || ninety?.away == null)) {
+    console.warn(`mapApiMatch: FINISHED match ${m.id} has no 90-minute score`);
+  }
   return {
     externalId: m.id,
     stage: m.stage,
@@ -81,7 +85,7 @@ export function mapApiMatch(m: ApiMatch): MatchUpsert {
     homePens: m.score.penalties?.home ?? null,
     awayPens: m.score.penalties?.away ?? null,
     winnerTeam,
-    status: STATUS_MAP[m.status] ?? "SCHEDULED",
+    status,
   };
 }
 
@@ -90,7 +94,10 @@ export async function fetchWorldCupMatches(token: string): Promise<ApiMatch[]> {
     headers: { "X-Auth-Token": token },
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`football-data.org responded ${res.status}`);
+  if (!res.ok) {
+    const text = (await res.text()).slice(0, 200);
+    throw new Error(`football-data.org responded ${res.status}: ${text}`);
+  }
   const body = (await res.json()) as { matches: ApiMatch[] };
   return body.matches;
 }

@@ -10,6 +10,7 @@ export async function GET(req: Request) {
     const result = await runSync();
     return NextResponse.json(result);
   } catch (err) {
-    return NextResponse.json({ error: String(err) }, { status: 502 });
+    const message = err instanceof Error ? err.message : "sync failed";
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }
