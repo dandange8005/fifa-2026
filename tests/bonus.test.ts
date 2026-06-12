@@ -7,6 +7,11 @@ describe("normalizeName", () => {
   it("ignores case and extra whitespace", () => {
     expect(normalizeName("  kylian   MBAPPÉ ")).toBe("kylian mbappé");
   });
+
+  it("treats composed and decomposed accents as equal", () => {
+    // "Mbappé" (precomposed é) vs "Mbappé" (e + combining acute).
+    expect(normalizeName("Mbappé")).toBe(normalizeName("Mbappé"));
+  });
 });
 
 describe("scoreBonusPicks", () => {
