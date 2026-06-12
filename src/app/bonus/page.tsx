@@ -27,6 +27,19 @@ async function submitPicks(formData: FormData) {
   if (!champion || !topScorer || !darkHorse || !isDarkHorseEligible(darkHorse)) {
     redirect("/bonus");
   }
+  // Validate champion and dark horse against the known team list (same
+  // source as the form options) — eligibility alone doesn't prove
+  // darkHorse is a real team name.
+  const matchTeams = await prisma.match.findMany({
+    where: { homeTeam: { not: null } },
+    select: { homeTeam: true, awayTeam: true },
+  });
+  const teams = new Set(
+    matchTeams.flatMap((m) => [m.homeTeam, m.awayTeam]).filter((t): t is string => !!t)
+  );
+  if (!teams.has(champion) || !teams.has(darkHorse)) {
+    redirect("/bonus");
+  }
   try {
     await prisma.bonusPick.create({
       data: { userId: session.user.id, champion, topScorer, darkHorse },

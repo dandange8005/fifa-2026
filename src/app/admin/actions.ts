@@ -6,6 +6,9 @@ import { rescoreMatch } from "@/lib/rescore";
 import { requireAdmin } from "@/lib/session";
 import { runSync } from "@/lib/sync-prisma";
 
+// Intentional asymmetry: ET/pens are optional fields, so invalid or missing
+// entries are silently coerced to null. The 90' score is required, so an
+// invalid or missing value aborts the entire save instead.
 function intOrNull(v: FormDataEntryValue | null): number | null {
   if (v === null || v === "") return null;
   const n = Number(v);
@@ -18,7 +21,13 @@ export async function saveResult(formData: FormData): Promise<void> {
   const homeScore90 = intOrNull(formData.get("homeScore90"));
   const awayScore90 = intOrNull(formData.get("awayScore90"));
   if (homeScore90 === null || awayScore90 === null) return;
+  const match = await prisma.match.findUnique({ where: { id: matchId } });
+  if (!match) return;
   const winnerField = (formData.get("winnerTeam") as string) || null;
+  const winnerTeam =
+    winnerField !== null && (winnerField === match.homeTeam || winnerField === match.awayTeam)
+      ? winnerField
+      : null;
   await prisma.match.update({
     where: { id: matchId },
     data: {
@@ -28,7 +37,7 @@ export async function saveResult(formData: FormData): Promise<void> {
       awayScoreEt: intOrNull(formData.get("awayScoreEt")),
       homePens: intOrNull(formData.get("homePens")),
       awayPens: intOrNull(formData.get("awayPens")),
-      winnerTeam: winnerField,
+      winnerTeam,
       status: "FINISHED",
       manualOverride: true,
     },
