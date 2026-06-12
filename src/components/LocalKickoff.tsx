@@ -1,20 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-/** Renders after mount so the time is the viewer's local timezone without hydration mismatch. */
+const emptySubscribe = () => () => {};
+
+/** Shows the kickoff in the viewer's local timezone. Renders empty on the
+ *  server and fills in after hydration, so server and client HTML never
+ *  disagree. */
 export function LocalKickoff({ iso }: { iso: string }) {
-  const [text, setText] = useState("");
-  useEffect(() => {
-    setText(
+  const text = useSyncExternalStore(
+    emptySubscribe,
+    () =>
       new Date(iso).toLocaleString(undefined, {
         weekday: "short",
         month: "short",
         day: "numeric",
         hour: "2-digit",
         minute: "2-digit",
-      })
-    );
-  }, [iso]);
+      }),
+    () => ""
+  );
   return <span suppressHydrationWarning>{text}</span>;
 }
