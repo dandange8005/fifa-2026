@@ -1,7 +1,6 @@
 import NextAuth, { type DefaultSession } from "next-auth";
 import Resend from "next-auth/providers/resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import type { PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 declare module "next-auth" {
@@ -22,10 +21,11 @@ function csvEnv(name: string): string[] {
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  // @auth/prisma-adapter's types reference the default `@prisma/client` output,
-  // but this project generates the client to `@/generated/prisma` (Prisma 7
-  // custom output). The runtime client shape is compatible; cast to satisfy tsc.
-  adapter: PrismaAdapter(prisma as unknown as PrismaClient),
+  // This project generates the Prisma client to `@/generated/prisma` (Prisma 7
+  // custom output), so the default `@prisma/client` package exports no
+  // `PrismaClient`. Cast to the adapter's own expected parameter type — the
+  // runtime client shape is compatible — instead of naming `PrismaClient`.
+  adapter: PrismaAdapter(prisma as unknown as Parameters<typeof PrismaAdapter>[0]),
   providers: [Resend({ from: process.env.EMAIL_FROM })],
   pages: { signIn: "/login", verifyRequest: "/login/check-email" },
   callbacks: {
