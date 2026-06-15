@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { auth } from "@/lib/auth";
 import { AppChrome } from "@/components/AppChrome";
 import "./globals.css";
 
@@ -7,7 +8,8 @@ export const metadata: Metadata = {
   description: "Office prediction league for the 2026 World Cup",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const session = await auth();
   return (
     <html lang="en">
       <head>
@@ -23,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen bg-cream text-ink antialiased">
-        <AppChrome>{children}</AppChrome>
+        <AppChrome user={session?.user ?? null}>{children}</AppChrome>
       </body>
     </html>
   );
