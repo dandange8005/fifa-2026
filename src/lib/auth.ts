@@ -2,6 +2,7 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import Resend from "next-auth/providers/resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db";
+import { SESSION_MAX_AGE_SECONDS } from "@/lib/config";
 
 declare module "next-auth" {
   interface Session {
@@ -27,6 +28,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // runtime client shape is compatible — instead of naming `PrismaClient`.
   adapter: PrismaAdapter(prisma as unknown as Parameters<typeof PrismaAdapter>[0]),
   providers: [Resend({ from: process.env.EMAIL_FROM })],
+  session: { maxAge: SESSION_MAX_AGE_SECONDS },
   pages: { signIn: "/login", verifyRequest: "/login/check-email" },
   callbacks: {
     async signIn({ user }) {
