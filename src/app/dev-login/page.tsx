@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { SESSION_MAX_AGE_SECONDS } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ async function devSignIn(formData: FormData) {
   });
 
   const sessionToken = `${randomUUID()}${randomUUID()}`;
-  const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  const expires = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
   await prisma.session.create({ data: { sessionToken, userId: user.id, expires } });
 
   const store = await cookies();
