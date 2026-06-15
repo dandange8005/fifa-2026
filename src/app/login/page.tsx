@@ -1,7 +1,21 @@
 import { signIn } from "@/lib/auth";
 import { SubmitButton } from "@/components/SubmitButton";
 
-export default function LoginPage() {
+const ERROR_MESSAGES: Record<string, string> = {
+  Verification:
+    "That sign-in link has expired or was already used. Enter your email below for a fresh one.",
+  AccessDenied: "That email isn't allowed to sign in to this league.",
+  default: "Something went wrong signing you in. Please try again.",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  const errorMessage = error ? ERROR_MESSAGES[error] ?? ERROR_MESSAGES.default : null;
+
   async function login(formData: FormData) {
     "use server";
     await signIn("resend", {
@@ -48,12 +62,18 @@ export default function LoginPage() {
               history.
             </p>
 
+            {errorMessage ? (
+              <p className="mx-auto mt-5 max-w-xs rounded-xl bg-red/10 px-4 py-3 text-center text-sm font-semibold leading-relaxed text-red-700 ring-1 ring-red-700/25">
+                ⚠️ {errorMessage}
+              </p>
+            ) : null}
+
             <form action={login} className="mt-7 flex flex-col gap-2">
               <label
                 htmlFor="email"
                 className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted"
               >
-                Work email
+                Email
               </label>
               <input
                 id="email"
@@ -61,13 +81,18 @@ export default function LoginPage() {
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="you@company.com"
+                placeholder="you@gmail.com"
                 className="w-full rounded-xl border-2 border-[rgba(22,36,76,0.15)] bg-paper px-4 py-3 text-[15px] font-medium text-ink placeholder:text-ink-faint transition-colors focus:border-navy focus:outline-none focus:ring-4 focus:ring-[rgba(22,36,76,0.15)]"
               />
+              <p className="mt-1 text-sm font-medium leading-relaxed text-ink-muted">
+                Use a <strong className="text-ink">personal email</strong>{" "}
+                (Gmail, Outlook, etc.) — some work email systems block our sign-in
+                link.
+              </p>
               <SubmitButton />
             </form>
 
-            <p className="mt-5 text-center text-xs font-medium leading-relaxed text-ink-faint">
+            <p className="mt-5 text-center text-sm font-medium leading-relaxed text-ink-muted">
               No password needed — we&apos;ll email you a one-tap sign-in link.
               <br />
               No link yet? Check your spam folder and mark it “not spam”. 📬
