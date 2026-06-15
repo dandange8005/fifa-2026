@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOutAction } from "@/app/actions";
 
 const NAV = [
   { href: "/", label: "Today" },
@@ -10,15 +11,29 @@ const NAV = [
   { href: "/bonus", label: "Bonus" },
 ];
 
+type AppUser = {
+  email?: string | null;
+  displayName: string | null;
+  isAdmin: boolean;
+};
+
 /**
  * Auth routes (login / check-email) render full-bleed with no nav.
  * Everything else gets the app shell: sticky nav + centred container.
  */
-export function AppChrome({ children }: { children: React.ReactNode }) {
+export function AppChrome({
+  children,
+  user,
+}: {
+  children: React.ReactNode;
+  user: AppUser | null;
+}) {
   const pathname = usePathname();
   const isAuthRoute = pathname === "/login" || pathname.startsWith("/login/");
 
   if (isAuthRoute) return <>{children}</>;
+
+  const nav = user?.isAdmin ? [...NAV, { href: "/admin", label: "Admin" }] : NAV;
 
   return (
     <>
@@ -31,7 +46,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
             Office<span className="text-red">·</span>Cup
           </Link>
           <div className="flex items-center gap-1">
-            {NAV.map((item) => {
+            {nav.map((item) => {
               const active =
                 item.href === "/"
                   ? pathname === "/"
@@ -52,6 +67,21 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
               );
             })}
           </div>
+          {user ? (
+            <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+              <span
+                className="hidden max-w-[10rem] truncate text-sm font-semibold text-ink-muted sm:inline"
+                title={user.email ?? undefined}
+              >
+                {user.displayName ?? user.email}
+              </span>
+              <form action={signOutAction}>
+                <button className="shrink-0 rounded-full px-3 py-1.5 font-display text-[13px] font-bold uppercase tracking-wide text-ink-faint transition-colors hover:bg-[rgba(225,21,48,0.08)] hover:text-red">
+                  Sign out
+                </button>
+              </form>
+            </div>
+          ) : null}
         </div>
       </nav>
       <div className="mx-auto max-w-3xl p-4">{children}</div>
