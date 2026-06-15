@@ -24,32 +24,38 @@ export default async function PlayerPage({
 
   return (
     <main>
-      <h1 className="mb-1 text-xl font-bold">{player.displayName}&apos;s predictions</h1>
-      <p className="mb-3 text-xs text-gray-500">
+      <h1 className="mb-1 font-display text-3xl font-extrabold uppercase tracking-tight text-navy">
+        {player.displayName}&apos;s predictions
+      </h1>
+      <p className="mb-4 text-xs font-medium text-ink-faint">
         Only predictions for matches that have kicked off are shown.
       </p>
-      <div className="flex flex-col divide-y rounded border bg-white text-sm">
-        {preds.length === 0 ? <p className="p-3 text-gray-500">Nothing to show yet.</p> : null}
+      <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-2xl border border-[rgba(22,36,76,0.12)] bg-paper text-sm shadow-ambient">
+        {preds.length === 0 ? (
+          <p className="p-4 text-ink-faint">Nothing to show yet.</p>
+        ) : null}
         {preds.map((p) => (
-          <div key={p.id} className="flex items-center justify-between p-3">
+          <div key={p.id} className="flex items-center justify-between p-3.5">
             <div>
-              <p className="font-medium">
+              <p className="font-bold text-navy">
                 {p.match.homeTeam} vs {p.match.awayTeam}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs font-medium text-ink-faint">
                 <LocalKickoff iso={p.match.kickoffUtc.toISOString()} />
               </p>
             </div>
             <div className="text-right">
-              <p>
+              <p className="font-semibold text-ink">
                 predicted {p.homeScore}–{p.awayScore}
                 {p.joker ? " 🃏" : ""}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs font-medium text-ink-faint">
                 {p.match.homeScore90 !== null
                   ? `actual ${p.match.homeScore90}–${p.match.awayScore90}`
                   : "result pending"}
-                {p.pointsAwarded !== null ? ` · +${p.pointsAwarded}` : ""}
+                {p.pointsAwarded !== null ? (
+                  <span className="font-bold text-gold"> · +{p.pointsAwarded}</span>
+                ) : null}
               </p>
             </div>
           </div>

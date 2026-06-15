@@ -67,40 +67,55 @@ export default async function LeaderboardPage() {
 
   return (
     <main>
-      <h1 className="mb-4 text-xl font-bold">Leaderboard</h1>
-      <table className="w-full rounded border bg-white text-sm">
-        <thead>
-          <tr className="border-b text-left">
-            <th className="p-2">#</th>
-            <th className="p-2">Player</th>
-            <th className="p-2 text-right">Exact</th>
-            <th className="p-2 text-right">Points</th>
-          </tr>
-        </thead>
-        <tbody>
-          {current.map((p) => {
-            const move = movement.get(p.userId);
-            const arrow =
-              move == null || move === 0 ? "·" : move > 0 ? `▲${move}` : `▼${-move}`;
-            const colour =
-              move && move > 0 ? "text-green-600" : move && move < 0 ? "text-red-500" : "text-gray-400";
-            return (
-              <tr key={p.userId} className={`border-b ${p.userId === me.id ? "bg-green-50" : ""}`}>
-                <td className="p-2">
-                  {p.rank} <span className={colour}>{arrow}</span>
-                </td>
-                <td className="p-2">
-                  <Link className="underline" href={`/player/${p.userId}`}>
-                    {p.displayName}
-                  </Link>
-                </td>
-                <td className="p-2 text-right">{p.exactCount}</td>
-                <td className="p-2 text-right font-bold">{p.points}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <h1 className="mb-4 font-display text-3xl font-extrabold uppercase tracking-tight text-navy">
+        Leaderboard
+      </h1>
+      <div className="overflow-hidden rounded-2xl border border-[rgba(22,36,76,0.12)] bg-paper shadow-ambient">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="bg-navy text-left font-display uppercase tracking-[0.06em] text-paper">
+              <th className="px-3 py-2.5 font-bold">#</th>
+              <th className="px-3 py-2.5 font-bold">Player</th>
+              <th className="px-3 py-2.5 text-right font-bold">Exact</th>
+              <th className="px-3 py-2.5 text-right font-bold">Points</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-hairline">
+            {current.map((p) => {
+              const move = movement.get(p.userId);
+              const arrow =
+                move == null || move === 0 ? "·" : move > 0 ? `▲${move}` : `▼${-move}`;
+              const colour =
+                move && move > 0 ? "text-success" : move && move < 0 ? "text-red" : "text-ink-faint";
+              const isMe = p.userId === me.id;
+              return (
+                <tr key={p.userId} className={isMe ? "bg-success-soft" : ""}>
+                  <td className="px-3 py-2.5 font-display font-bold text-navy">
+                    {p.rank} <span className={`text-xs font-bold ${colour}`}>{arrow}</span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <Link
+                      className="font-semibold text-navy underline-offset-2 hover:underline"
+                      href={`/player/${p.userId}`}
+                    >
+                      {p.displayName}
+                    </Link>
+                    {isMe ? (
+                      <span className="ml-1.5 rounded-full bg-navy px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-paper">
+                        You
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-semibold text-ink-muted">{p.exactCount}</td>
+                  <td className="px-3 py-2.5 text-right font-display text-lg font-extrabold text-gold">
+                    {p.points}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </main>
   );
 }

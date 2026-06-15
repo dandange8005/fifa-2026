@@ -24,11 +24,22 @@ export default async function HomePage() {
   });
 
   return (
-    <main className="flex flex-col gap-3">
-      <h1 className="text-xl font-bold">Today &amp; tomorrow</h1>
+    <main className="flex flex-col gap-4">
+      <header className="flex items-baseline justify-between">
+        <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-navy">
+          Today &amp; tomorrow
+        </h1>
+        <span className="font-display text-sm font-bold uppercase tracking-[0.12em] text-gold">
+          Matchday
+        </span>
+      </header>
       {matches.length === 0 ? (
-        <p className="text-gray-500">
-          No matches in the next 48 hours. Check <a className="underline" href="/fixtures">all fixtures</a>.
+        <p className="rounded-2xl border border-[rgba(22,36,76,0.12)] bg-paper p-5 text-center text-[15px] text-ink-muted shadow-ambient">
+          No matches in the next 48 hours. Check{" "}
+          <a className="font-semibold text-navy underline underline-offset-2" href="/fixtures">
+            all fixtures
+          </a>
+          .
         </p>
       ) : null}
       {matches.map((m) => {
