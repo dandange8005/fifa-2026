@@ -1,24 +1,83 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ── FIFA World Cup 2026 poster theme: navy · red · gold on cream ────────── */
+@theme {
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", ui-sans-serif, system-ui, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
+  /* brand */
+  --color-navy: #16244c;
+  --color-navy-700: #21356c;
+  --color-navy-900: #101b3a;
+  --color-red: #e11530;
+  --color-red-700: #c0102a;
+  --color-gold: #c69a3a;
+  --color-gold-light: #e6cd86;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* surfaces */
+  --color-cream: #f4eede;
+  --color-paper: #fffdf8;
+
+  /* ink */
+  --color-ink: #16244c;
+  --color-ink-muted: #43507a;
+  --color-ink-faint: #8089a0;
+  --color-hairline: #e7dfc9;
+
+  /* semantic */
+  --color-success: #1e8e5a;
+  --color-success-soft: #e6f2ea;
+  --color-warning: #b57e12;
+  --color-warning-soft: #fbf1d9;
+
+  /* navy-tinted elevation (Section 6) */
+  --shadow-ambient: 0 1px 2px rgba(22, 36, 76, 0.06);
+  --shadow-standard: 0 4px 12px rgba(22, 36, 76, 0.08);
+  --shadow-elevated: 0 12px 32px rgba(22, 36, 76, 0.12);
+  --shadow-deep: 0 24px 60px rgba(22, 36, 76, 0.18);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
+  font-feature-settings: "tnum" 1;
+}
+
+/* Tailwind v4 Preflight leaves native buttons on the arrow cursor — restore the
+ * pointer for interactive controls (disabled ones keep the default). */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+@keyframes pop-in {
+  0% { opacity: 0; transform: translateY(16px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ball-bounce {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  25% { transform: translateY(-9px) rotate(8deg); }
+  60% { transform: translateY(-2px) rotate(-4deg); }
+}
+
+.animate-pop-in { animation: pop-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-ball-bounce { animation: ball-bounce 2.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in,
+  .animate-ball-bounce {
+    animation: none;
+  }
+}
+
+/* faint halftone dot texture for the cream "paper" backdrop */
+.bg-dots {
+  background-image: radial-gradient(rgba(22, 36, 76, 0.07) 1.3px, transparent 1.4px);
+  background-size: 18px 18px;
 }
