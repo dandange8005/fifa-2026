@@ -29,7 +29,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma as unknown as Parameters<typeof PrismaAdapter>[0]),
   providers: [Resend({ from: process.env.EMAIL_FROM })],
   session: { maxAge: SESSION_MAX_AGE_SECONDS },
-  pages: { signIn: "/login", verifyRequest: "/login/check-email" },
+  pages: { signIn: "/login", verifyRequest: "/login/check-email", error: "/login" },
   callbacks: {
     async signIn({ user }) {
       const domains = csvEnv("ALLOWED_EMAIL_DOMAINS");
