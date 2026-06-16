@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { LocalKickoff } from "@/components/LocalKickoff";
+import { GroupStandingsCard } from "@/components/GroupStandingsCard";
+import { computeGroupStandings, formatMatchResult } from "@/lib/group-standings";
 
 export const dynamic = "force-dynamic";
 
@@ -39,44 +41,56 @@ export default async function FixturesPage() {
               {STAGE_LABELS[stage] ?? stage}
             </span>
           </h2>
-          <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-2xl border border-[rgba(22,36,76,0.12)] bg-paper shadow-ambient">
-            {matches
-              .filter((m) => m.stage === stage)
-              .map((m) => {
-                const mine = m.predictions[0];
-                let result = "";
-                if (m.status === "FINISHED" && m.homeScore90 !== null) {
-                  result = `${m.homeScore90}–${m.awayScore90}`;
-                  if (m.homePens !== null) result += ` (${m.homePens}–${m.awayPens} pens)`;
-                  else if (m.homeScoreEt !== null) result += ` (${m.homeScoreEt}–${m.awayScoreEt} aet)`;
-                }
-                return (
-                  <div key={m.id} className="flex items-center justify-between gap-2 p-3.5">
-                    <div className="flex-1">
-                      <p className="font-bold text-navy">
-                        {m.homeTeam ?? "TBD"} vs {m.awayTeam ?? "TBD"}
-                      </p>
-                      <p className="text-xs font-medium text-ink-faint">
-                        {m.group ? `${m.group} · ` : ""}
-                        <LocalKickoff iso={m.kickoffUtc.toISOString()} />
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-display text-lg font-extrabold text-navy">{result || "–"}</p>
-                      {mine ? (
-                        <p className="text-xs font-medium text-ink-faint">
-                          you: {mine.homeScore}–{mine.awayScore}
-                          {mine.joker ? " 🃏" : ""}
-                          {mine.pointsAwarded !== null ? (
-                            <span className="font-bold text-gold"> · +{mine.pointsAwarded}</span>
-                          ) : null}
+          {stage === "GROUP_STAGE" ? (
+            <>
+              <p className="mb-2.5 text-xs font-medium text-ink-faint">
+                Top 2 in each group advance — highlighted below.
+              </p>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {computeGroupStandings(matches.filter((m) => m.stage === "GROUP_STAGE")).map(
+                  (standing) => (
+                    <GroupStandingsCard key={standing.group} standing={standing} />
+                  )
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-2xl border border-[rgba(22,36,76,0.12)] bg-paper shadow-ambient">
+              {matches
+                .filter((m) => m.stage === stage)
+                .map((m) => {
+                  const mine = m.predictions[0];
+                  const result = formatMatchResult(m);
+                  return (
+                    <div key={m.id} className="flex items-center justify-between gap-2 p-3.5">
+                      <div className="flex-1">
+                        <p className="font-bold text-navy">
+                          {m.homeTeam ?? "TBD"} vs {m.awayTeam ?? "TBD"}
                         </p>
-                      ) : null}
+                        <p className="text-xs font-medium text-ink-faint">
+                          {m.group ? `${m.group} · ` : ""}
+                          <LocalKickoff iso={m.kickoffUtc.toISOString()} />
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-display text-lg font-extrabold text-navy">
+                          {result ?? "–"}
+                        </p>
+                        {mine ? (
+                          <p className="text-xs font-medium text-ink-faint">
+                            you: {mine.homeScore}–{mine.awayScore}
+                            {mine.joker ? " 🃏" : ""}
+                            {mine.pointsAwarded !== null ? (
+                              <span className="font-bold text-gold"> · +{mine.pointsAwarded}</span>
+                            ) : null}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-          </div>
+                  );
+                })}
+            </div>
+          )}
         </section>
       ))}
     </main>
